@@ -1,0 +1,7 @@
+#@ desc: explicit empty class restores Deployment admission defaults
+#@ kind: Deployment
+#@ assert: (.spec.template.spec | has("priorityClassName")) == false
+#@ assert: (.spec.template.spec | has("preemptionPolicy")) == false
+upstream: https://example.invalid
+workload: Deployment
+priorityClassName: ""

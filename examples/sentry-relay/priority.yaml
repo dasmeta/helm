@@ -1,0 +1,7 @@
+# helm diff upgrade --install -n monitoring sentry-relay ./charts/sentry-relay/ -f ./examples/sentry-relay/priority.yaml
+# Reuse an existing class after checking its deployed value and workload assignments.
+# For the standard dasmeta EKS classes, medium outranks low; protected workloads
+# should use high. Applications already at medium or high will not be outranked.
+# Its preemptionPolicy controls whether lower-priority application pods can be evicted.
+upstream: https://YOUR-ORGANIZATION-ID.ingest.sentry.io
+priorityClassName: medium

@@ -1,0 +1,8 @@
+#@ desc: configured class reaches the DaemonSet pod without changing requests
+#@ kind: DaemonSet
+#@ assert: .spec.template.spec.priorityClassName == "relay-agents"
+#@ assert: (.spec.template.spec | has("preemptionPolicy")) == false
+#@ assert: .spec.template.spec.containers[0].resources.requests.cpu == "100m"
+#@ assert: .spec.template.spec.containers[0].resources.requests.memory == "256Mi"
+upstream: https://example.invalid
+priorityClassName: relay-agents

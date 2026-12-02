@@ -1,0 +1,6 @@
+#@ desc: explicit empty class restores DaemonSet admission defaults
+#@ kind: DaemonSet
+#@ assert: (.spec.template.spec | has("priorityClassName")) == false
+#@ assert: (.spec.template.spec | has("preemptionPolicy")) == false
+upstream: https://example.invalid
+priorityClassName: ""

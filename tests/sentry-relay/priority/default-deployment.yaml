@@ -1,0 +1,8 @@
+#@ desc: default Deployment preserves admission defaults and resource requests
+#@ kind: Deployment
+#@ assert: (.spec.template.spec | has("priorityClassName")) == false
+#@ assert: (.spec.template.spec | has("preemptionPolicy")) == false
+#@ assert: .spec.template.spec.containers[0].resources.requests.cpu == "100m"
+#@ assert: .spec.template.spec.containers[0].resources.requests.memory == "256Mi"
+upstream: https://example.invalid
+workload: Deployment
