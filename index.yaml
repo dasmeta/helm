@@ -3126,6 +3126,17 @@ entries:
   sentry-relay:
   - apiVersion: v2
     appVersion: 0.1.0
+    created: "2026-12-02T12:31:17.206278806Z"
+    description: A Helm chart for Kubernetes to create sentry relay with proxy, managed
+      or static mode
+    digest: b1cb3d92eadc850970d56dd9abdeabb7a8fdf2182a0da8dfd2b0af0b033aa49a
+    name: sentry-relay
+    type: application
+    urls:
+    - https://github.com/dasmeta/helm/releases/download/sentry-relay-0.1.3/sentry-relay-0.1.3.tgz
+    version: 0.1.3
+  - apiVersion: v2
+    appVersion: 0.1.0
     created: "2026-03-13T12:40:02.08412255Z"
     description: A Helm chart for Kubernetes to create sentry relay with proxy, managed
       or static mode
