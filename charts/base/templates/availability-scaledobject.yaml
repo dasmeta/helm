@@ -1,0 +1,27 @@
+{{- if .Values.availability.spotOverflow.enabled -}}
+{{- $s := .Values.availability.spotOverflow -}}
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ include "base.availability.spotName" . }}
+  labels:
+    {{- include "base.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ include "base.availability.spotName" . }}
+  minReplicaCount: {{ $s.minReplicas }}
+  maxReplicaCount: {{ $s.maxReplicas }}
+  pollingInterval: {{ $s.pollingInterval }}
+  cooldownPeriod: {{ $s.cooldownPeriod }}
+  triggers:
+    - type: prometheus
+      metricType: AverageValue
+      metadata:
+        serverAddress: {{ required "availability.spotOverflow.prometheus.serverAddress is required" $s.prometheus.serverAddress | quote }}
+        query: {{ required "availability.spotOverflow.prometheus.query must observe the baseline or another always-present signal" $s.prometheus.query | quote }}
+        threshold: {{ $s.prometheus.threshold | quote }}
+        activationThreshold: {{ $s.prometheus.activationThreshold | quote }}
+        ignoreNullValues: "false"
+{{- end -}}

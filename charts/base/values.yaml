@@ -1171,3 +1171,36 @@ zeroTrustMesh:
   #     hosts:
   #       - google.com
   #       - www.google.com
+
+# Optional fixed On-Demand baseline plus KEDA-managed Spot Deployment.
+# Requires Deployment, autoscaling.enabled=false and rolloutStrategy.enabled=false.
+availability:
+  onDemand:
+    replicas: 2
+    # Optional nodeSelector, tolerations, affinity, spread, topologySpreadConstraints.
+  spotOverflow:
+    enabled: false
+    minReplicas: 0
+    maxReplicas: 3
+    pollingInterval: 15
+    cooldownPeriod: 120
+    nodeSelector:
+      karpenter.sh/capacity-type: spot
+    tolerations: []
+    affinity: {}
+    spread:
+      enabled: false
+    topologySpreadConstraints: []
+    prometheus:
+      serverAddress: ""
+      query: ""
+      threshold: "15"
+      activationThreshold: "0"
+    # Optional tested Linkerd inbound request_total scraper. Disable to reuse metrics.
+    podMonitor:
+      enabled: false
+      name: ""
+      labels: {}
+      interval: 15s
+      scrapeTimeout: 5s
+      targetPort: "8080"

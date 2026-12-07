@@ -1,0 +1,25 @@
+{{- if and .Values.availability.spotOverflow.enabled .Values.availability.spotOverflow.podMonitor.enabled -}}
+{{- $m := .Values.availability.spotOverflow.podMonitor -}}
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: {{ default (printf "%s-traffic" (include "base.fullname" .)) $m.name }}
+  labels:
+    {{- include "base.labels" . | nindent 4 }}
+    {{- with $m.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "base.availability.serviceSelector" . | nindent 6 }}
+  podMetricsEndpoints:
+    - port: linkerd-admin
+      path: /metrics
+      interval: {{ $m.interval }}
+      scrapeTimeout: {{ $m.scrapeTimeout }}
+      metricRelabelings:
+        - action: keep
+          sourceLabels: [__name__, direction, target_port]
+          regex: {{ printf "request_total;inbound;%s" (toString $m.targetPort) | quote }}
+{{- end -}}

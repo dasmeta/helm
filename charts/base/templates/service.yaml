@@ -27,5 +27,5 @@ spec:
     {{- toYaml .Values.service.extraPorts | nindent 4 }}
     {{- end }}
   selector:
-    {{- include "base.selectorLabels" . | nindent 4 }}
+    {{- include "base.availability.serviceSelector" . | nindent 4 }}
 {{- end }}

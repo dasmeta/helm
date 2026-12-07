@@ -424,7 +424,9 @@ caused it. These helpers make that configuration unrepresentable.
 {{/* Replicas the budget is measured against. */}}
 {{- define "base.pdb.floor" -}}
 {{- $as := .Values.autoscaling | default dict -}}
-{{- if include "base.pdb.flagger" . -}}
+{{- if .Values.availability.spotOverflow.enabled -}}
+{{ .Values.availability.onDemand.replicas }}
+{{- else if include "base.pdb.flagger" . -}}
 {{- include "base.primaryFloor" . -}}
 {{- else if $as.enabled -}}
 {{- if hasKey $as "minReplicas" }}{{ $as.minReplicas | int64 }}{{ else }}1{{ end -}}
@@ -436,7 +438,8 @@ caused it. These helpers make that configuration unrepresentable.
 {{/* Which value supplied the floor -- named in errors because three can. */}}
 {{- define "base.pdb.floorSource" -}}
 {{- $as := .Values.autoscaling | default dict -}}
-{{- if not $as.enabled -}}replicaCount
+{{- if .Values.availability.spotOverflow.enabled -}}availability.onDemand.replicas
+{{- else if not $as.enabled -}}replicaCount
 {{- else if and (include "base.pdb.flagger" .) (hasKey ((.Values.rolloutStrategy | default dict).configs | default dict) "primaryScalerMinReplicas") -}}rolloutStrategy.configs.primaryScalerMinReplicas
 {{- else -}}autoscaling.minReplicas
 {{- end -}}
@@ -567,6 +570,8 @@ caused it. These helpers make that configuration unrepresentable.
   {{- $_ := set $out $k (ternary (printf "%s-primary" $v) $v (eq $k $key)) -}}
 {{- end -}}
 {{ toYaml $out }}
+{{- else if .Values.availability.spotOverflow.enabled -}}
+{{- include "base.pdb.targetSelector" . }}
 {{- else -}}
 {{- include "base.selectorLabels" . }}
 {{- end -}}
