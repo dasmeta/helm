@@ -1,0 +1,93 @@
+# Generic shared-chart example. Adapt image, probes, pools and metrics to your service.
+image:
+  repository: nginxinc/nginx-unprivileged
+  tag: stable
+containerPort: 8080
+service:
+  enabled: true
+  port: 80
+  targetPort: 8080
+serviceAccount:
+  create: true
+ingress:
+  enabled: true
+  hosts:
+  - host: service.example.com
+    paths:
+    - path: /
+      backend:
+        serviceName: example-service
+        servicePort: 80
+podAnnotations:
+  linkerd.io/inject: enabled
+readinessProbe:
+  httpGet:
+    path: /
+    port: 8080
+autoscaling:
+  enabled: false
+pdb:
+  enabled: true
+  minAvailable: 1
+availability:
+  onDemand:
+    affinity:
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/instance: example-service
+              app.kubernetes.io/name: example-service
+          topologyKey: kubernetes.io/hostname
+    nodeSelector:
+      karpenter.sh/capacity-type: on-demand
+      capacity-pool: critical-on-demand
+    replicas: 2
+    spread:
+      enabled: false
+    tolerations:
+    - effect: NoSchedule
+      key: dedicated
+      operator: Equal
+      value: critical-on-demand
+    topologySpreadConstraints:
+    - labelSelector:
+        matchLabels:
+          app.kubernetes.io/instance: example-service
+          app.kubernetes.io/name: example-service
+      maxSkew: 1
+      topologyKey: kubernetes.io/hostname
+      whenUnsatisfiable: ScheduleAnyway
+    - labelSelector:
+        matchLabels:
+          app.kubernetes.io/instance: example-service
+          app.kubernetes.io/name: example-service
+      maxSkew: 1
+      nodeTaintsPolicy: Honor
+      topologyKey: topology.kubernetes.io/zone
+      whenUnsatisfiable: DoNotSchedule
+  spotOverflow:
+    cooldownPeriod: 120
+    enabled: true
+    maxReplicas: 3
+    minReplicas: 0
+    nodeSelector:
+      karpenter.sh/capacity-type: spot
+      workload-class: cpu-intensive
+    podMonitor:
+      enabled: true
+      name: example-service-traffic
+    pollingInterval: 15
+    prometheus:
+      activationThreshold: '0'
+      query: "clamp_min(\n  (sum(rate(request_total{namespace=\"dev\",job=\"dev/example-service-traffic\"\
+        }[1m]))\n  or 0 * sum(up{namespace=\"dev\",job=\"dev/example-service-traffic\"\
+        } == 1)) - 5,\n  0\n) and (sum(up{namespace=\"dev\",job=\"dev/example-service-traffic\"\
+        ,pod!~\"example-service-spot-.*\"} == 1) > 0)"
+      serverAddress: http://prometheus-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090
+      threshold: '15'
+    tolerations:
+    - effect: NoSchedule
+      key: workload-class
+      operator: Equal
+      value: cpu-intensive
