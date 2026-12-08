@@ -31,3 +31,11 @@ No traffic exercise or cluster validation was performed.
   against the pre-feature chart, normalizing chart-version metadata for 0.8.0.
 - CI now explicitly installs PyYAML and runs the availability contract tests.
   The updated CI job itself has not been run remotely.
+
+## Baseline capacity review fix
+
+- Helm 3.15.2: all 6 render tests pass, including baseline On-Demand scheduling
+  and rejection of an explicit Spot baseline selector.
+- Both new regression cases failed before the fix.
+- Default chart lint and example lint with Ingress disabled pass.
+- Live node scheduling remains unverified.

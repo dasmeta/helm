@@ -33,7 +33,11 @@ retain the chart defaults. Explicit topology selectors remain caller-supplied.
 
 Scheduling overrides (`nodeSelector`, `tolerations`, `affinity`, `spread`,
 `topologySpreadConstraints`) can be set separately under each group. Spot clears
-baseline affinity/spread by default and requires the Spot capacity label. The
+baseline affinity/spread by default and requires the Spot capacity label.
+The baseline requires `karpenter.sh/capacity-type: on-demand`; its default
+selector enforces that restriction even without a dedicated pool. Custom
+On-Demand pool selectors must retain this capacity label. Nodes must carry
+the corresponding Karpenter capacity labels. The
 example retains `critical-on-demand`, zone spread, and hostname anti-affinity for
 the baseline, and `cpu-intensive` plus its toleration for Spot.
 

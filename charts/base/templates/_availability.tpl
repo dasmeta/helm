@@ -33,6 +33,9 @@
 {{- if or (lt (int $a.onDemand.replicas) 1) (lt (int $a.spotOverflow.maxReplicas) 1) (gt (int $a.spotOverflow.minReplicas) (int $a.spotOverflow.maxReplicas)) (lt (int $a.spotOverflow.pollingInterval) 1) -}}
 {{- fail "availability requires positive baseline/maxReplicas/pollingInterval and minReplicas <= maxReplicas" -}}
 {{- end -}}
+{{- if ne (get ($a.onDemand.nodeSelector | default dict) "karpenter.sh/capacity-type") "on-demand" -}}
+{{- fail "availability.onDemand.nodeSelector must require karpenter.sh/capacity-type=on-demand" -}}
+{{- end -}}
 {{- if ne (get $a.spotOverflow.nodeSelector "karpenter.sh/capacity-type") "spot" -}}
 {{- fail "availability.spotOverflow.nodeSelector must require karpenter.sh/capacity-type=spot" -}}
 {{- end -}}

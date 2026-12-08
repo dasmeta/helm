@@ -1177,6 +1177,8 @@ zeroTrustMesh:
 availability:
   onDemand:
     replicas: 2
+    nodeSelector:
+      karpenter.sh/capacity-type: on-demand
     # Optional nodeSelector, tolerations, affinity, spread, topologySpreadConstraints.
   spotOverflow:
     enabled: false

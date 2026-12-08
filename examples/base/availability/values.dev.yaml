@@ -40,6 +40,7 @@ availability:
               app.kubernetes.io/name: example-service
           topologyKey: kubernetes.io/hostname
     nodeSelector:
+      karpenter.sh/capacity-type: on-demand
       capacity-pool: critical-on-demand
     replicas: 2
     spread:

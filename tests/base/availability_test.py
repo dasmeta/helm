@@ -61,13 +61,23 @@ class Availability(unittest.TestCase):
             self.assertEqual(rule['labelSelector']['matchLabels'],
                              dep['spec']['selector']['matchLabels'])
 
+    def test_baseline_requires_on_demand_capacity(self):
+        docs = render('--set', 'availability.spotOverflow.enabled=true',
+                      '--set', 'availability.spotOverflow.prometheus.serverAddress=http://prometheus:9090',
+                      '--set', 'availability.spotOverflow.prometheus.query=vector(1)')
+        baseline = next(d for d in docs if d['kind'] == 'Deployment'
+                        and d['metadata']['name'] == 'example-service')
+        self.assertEqual(baseline['spec']['template']['spec']['nodeSelector']
+                         ['karpenter.sh/capacity-type'], 'on-demand')
+
     def test_existing_metric(self):
         docs=render('-f',str(EXAMPLE),'--set','availability.spotOverflow.podMonitor.enabled=false')
         self.assertFalse(any(d['kind']=='PodMonitor' for d in docs))
         self.assertTrue(any(d['kind']=='ScaledObject' for d in docs))
 
     def test_rejects_conflicting_owners_and_invalid_capacity(self):
-        for option in ['autoscaling.enabled=true','rolloutStrategy.enabled=true',
+        for option in ['availability.onDemand.nodeSelector.karpenter\\.sh/capacity-type=spot',
+                       'autoscaling.enabled=true','rolloutStrategy.enabled=true',
                        'workloadType=Job','availability.onDemand.replicas=0',
                        'availability.spotOverflow.minReplicas=4',
                        'availability.spotOverflow.nodeSelector.karpenter\\.sh/capacity-type=on-demand']:
