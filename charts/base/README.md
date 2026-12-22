@@ -41,6 +41,7 @@ helm upgrade --install my-app . # allows to run current directory helm chart
 | `ingress.enabled` | Enable Ingress | `false` |
 | `config` | Env vars for main container (map) | example in values.yaml |
 | `externalSecretsApiVersion` | API version of the generated `ExternalSecret`. Set to `external-secrets.io/v1beta1` if the cluster's external secret operator does not serve `v1` | `external-secrets.io/v1` |
+| `externalSecretsRefreshInterval` | How often the generated `ExternalSecret` re-reads the provider. Override to `1m` only while a rotation must land quickly | `1h` |
 | `gatewayApi.enabled` | Enable Gateway API (subchart) | `false` |
 | `pdb.enabled` | Create a PodDisruptionBudget. Leave unset for the safe default: created automatically when the effective replica floor is 2 or more, omitted below that. `true` at a floor below 2 is refused | unset (derived) |
 | `pdb.maxUnavailable` | Ceiling on simultaneously-unavailable replicas. Absolute number or percentage string. Recommended form; can never become a zero-eviction budget | `"25%"` (applied by the template) |
@@ -103,6 +104,18 @@ initContainers:
 Omit `securityContext`, or set it to `{}` or `null`, to preserve the existing output without a container-level context. The chart does not copy the main container's `securityContext` to init containers. Pod-level settings remain controlled by `podSecurityContext`; Kubernetes applies overlapping settings according to its [security context rules](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-security-context-for-a-container).
 
 See [examples/base/with-init-container-security-context.yaml](../../examples/base/with-init-container-security-context.yaml). Run the regression cases with `./tests/run.sh base init-security-context`.
+
+## 0.9.0
+
+Generated `ExternalSecret` objects now take `refreshInterval` from `externalSecretsRefreshInterval`. The default is `1h` instead of the previous hardcoded `1m`, which cuts Kubernetes API, Secrets Manager and KMS traffic from per-minute reconciles.
+
+```yaml
+externalSecretsRefreshInterval: 1m
+```
+
+Omit the value, or leave the default `1h`, to use the new cadence. Set `1m` only while a rotation must land quickly, then restore `1h`. A rotated secret can take up to the refresh interval to reach the cluster; force a sync with `kubectl annotate externalsecret <name> force-sync=$(date +%s) --overwrite`.
+
+See [examples/base/with-external-secrets-refresh-interval.yaml](../../examples/base/with-external-secrets-refresh-interval.yaml). Run the regression cases with `./tests/run.sh base external-secrets`.
 
 ## Upgrading to 0.4.0
 
@@ -442,6 +455,8 @@ my-app-base:
     - secret1
     - secret2
     - secret3
+  # optional: restore the previous 1m cadence for a short rotation window
+  # externalSecretsRefreshInterval: 1m
 ```
 
 ### Volumes

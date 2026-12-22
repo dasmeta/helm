@@ -1,0 +1,7 @@
+#@ desc: default ExternalSecret refreshInterval is 1h
+#@ kind: ExternalSecret
+#@ assert: .spec.refreshInterval == "1h"
+product: my-product
+env: production
+secrets:
+  - secret1
