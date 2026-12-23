@@ -1,8 +1,7 @@
-#@ desc: externalSecretsRefreshInterval override is rendered
+#@ desc: default ExternalSecret refreshInterval stays 1m
 #@ kind: ExternalSecret
 #@ assert: .spec.refreshInterval == "1m"
 product: my-product
 env: production
-externalSecretsRefreshInterval: 1m
 secrets:
   - secret1

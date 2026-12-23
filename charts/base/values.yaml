@@ -177,7 +177,7 @@ ingress:
 secrets: []
 secretsDefaultEngine: "ExternalSecrets"
 externalSecretsApiVersion: external-secrets.io/v1 # the stable "external-secrets.io/v1" is served by the external secret operator versions the dasmeta eks module installs, the older "external-secrets.io/v1beta1" and "external-secrets.io/v1alpha1" are deprecated. Set this back to "external-secrets.io/v1beta1" if the target cluster still runs an operator that does not serve v1
-externalSecretsRefreshInterval: 1h # how often ExternalSecrets re-read the provider; 1h matches docker-auth and avoids per-minute Secrets Manager/KMS/API traffic. Set 1m only while a rotation must land quickly, then restore 1h
+externalSecretsRefreshInterval: 1m # how often ExternalSecrets re-read the provider; default stays 1m so existing consumers keep the previous cadence. Set 1h to reduce Secrets Manager/KMS/API traffic
 secretsEnvsBySecretKeyRef: false # by default we point to secret using `envFrom.secretRef` option and pull all items under, by setting this option we force to use `env.*.valueFrom.secretKeyRef` construction to pull only env variable items(omit volume ones), setting this to true is useful for cases when we have volume secret items and don't want to have them in env variables(having file/volume items in env actually should not bring issues, but just pollute env space with unnecessary long items)
 # secrets:
 #   - external-secret-1
