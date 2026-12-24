@@ -41,6 +41,7 @@ helm upgrade --install my-app . # allows to run current directory helm chart
 | `ingress.enabled` | Enable Ingress | `false` |
 | `config` | Env vars for main container (map) | example in values.yaml |
 | `externalSecretsApiVersion` | API version of the generated `ExternalSecret`. Set to `external-secrets.io/v1beta1` if the cluster's external secret operator does not serve `v1` | `external-secrets.io/v1` |
+| `externalSecretsRefreshInterval` | How often the generated `ExternalSecret` re-reads the provider. Set `1h` to reduce Secrets Manager/KMS/API traffic | `1m` |
 | `gatewayApi.enabled` | Enable Gateway API (subchart) | `false` |
 | `pdb.enabled` | Create a PodDisruptionBudget. Leave unset for the safe default: created automatically when the effective replica floor is 2 or more, omitted below that. `true` at a floor below 2 is refused | unset (derived) |
 | `pdb.maxUnavailable` | Ceiling on simultaneously-unavailable replicas. Absolute number or percentage string. Recommended form; can never become a zero-eviction budget | `"25%"` (applied by the template) |
@@ -103,6 +104,18 @@ initContainers:
 Omit `securityContext`, or set it to `{}` or `null`, to preserve the existing output without a container-level context. The chart does not copy the main container's `securityContext` to init containers. Pod-level settings remain controlled by `podSecurityContext`; Kubernetes applies overlapping settings according to its [security context rules](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-security-context-for-a-container).
 
 See [examples/base/with-init-container-security-context.yaml](../../examples/base/with-init-container-security-context.yaml). Run the regression cases with `./tests/run.sh base init-security-context`.
+
+## 0.9.0
+
+Generated `ExternalSecret` objects now take `refreshInterval` from `externalSecretsRefreshInterval`. The default stays `1m`, matching the previous hardcoded value, so existing consumers keep the same reconcile cadence.
+
+```yaml
+externalSecretsRefreshInterval: 1h
+```
+
+Omit the value to keep `1m`. Set `1h` when per-minute Secrets Manager/KMS/API traffic should drop. A rotated secret then takes up to the refresh interval to reach the cluster; force a sync with `kubectl annotate externalsecret <name> force-sync=$(date +%s) --overwrite`.
+
+See [examples/base/with-external-secrets-refresh-interval.yaml](../../examples/base/with-external-secrets-refresh-interval.yaml). Run the regression cases with `./tests/run.sh base external-secrets`.
 
 ## Upgrading to 0.4.0
 
@@ -442,6 +455,8 @@ my-app-base:
     - secret1
     - secret2
     - secret3
+  # optional: slower refresh to cut provider API traffic
+  # externalSecretsRefreshInterval: 1h
 ```
 
 ### Volumes
