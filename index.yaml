@@ -2544,6 +2544,21 @@ entries:
     version: 0.1.0
   kubernetes-events-exporter-enriched:
   - apiVersion: v2
+    appVersion: 0.0.6
+    created: "2026-12-24T13:38:08.860467849Z"
+    dependencies:
+    - name: kubernetes-event-exporter
+      repository: oci://registry-1.docker.io/bitnamicharts
+      version: 3.6.0
+    description: Enriches Kubernetes events with full resource data and forwards them
+      to a webhook.
+    digest: 667a01e2f56c6f8e3b4c2cd658ca0715384cceb0eafa109ca158d20eb17261a4
+    name: kubernetes-events-exporter-enriched
+    type: application
+    urls:
+    - https://github.com/dasmeta/helm/releases/download/kubernetes-events-exporter-enriched-0.1.5/kubernetes-events-exporter-enriched-0.1.5.tgz
+    version: 0.1.5
+  - apiVersion: v2
     appVersion: 0.0.5
     created: "2026-03-13T12:40:00.341967955Z"
     dependencies:
