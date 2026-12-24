@@ -20,7 +20,7 @@ spec:
       serviceAccountName: kubernetes-event-exporter-enricher
       containers:
       - name: kubernetes-event-exporter-enricher
-        image: dasmeta/kubernetes-events-exporter-enricher:0.0.5
+        image: dasmeta/kubernetes-events-exporter-enricher:0.0.6
         env:
         - name: DOWNSTREAM_WEBHOOK
           value: '{{ required "webhookEndpoint is required!" .Values.webhookEndpoint }}'
