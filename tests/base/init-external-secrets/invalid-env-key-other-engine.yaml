@@ -1,0 +1,10 @@
+#@ desc: an init ENV-to-key item with another engine fails the render instead of being dropped
+#@ expect-fail: initContainers[].secrets item LIQUIBASE_PASSWORD
+secretsDefaultEngine: NoEngine
+initContainers:
+  - name: liquibase
+    image:
+      repository: example/liquibase
+      tag: example
+    secrets:
+      - LIQUIBASE_PASSWORD: DB_PASSWORD

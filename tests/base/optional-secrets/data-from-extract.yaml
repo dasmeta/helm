@@ -1,0 +1,10 @@
+#@ desc: optionalSecrets keeps required keys in data and adds dataFrom.extract of the same remote key
+#@ kind: ExternalSecret
+#@ assert: ([.spec.data[].secretKey] | to_json) == (["DB_PASSWORD"] | to_json)
+#@ assert: (.spec.dataFrom | to_json) == ([{"extract": {"key": "application/dev/testrelease"}}] | to_json)
+secretsDefaultEngine: ExternalSecrets
+secrets:
+  - DB_PASSWORD
+optionalSecrets:
+  - PEPPER
+  - OTHER_PEPPER

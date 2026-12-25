@@ -1,0 +1,13 @@
+#@ desc: an ExternalSecret is rendered when only init containers reference secret keys
+#@ kind: ExternalSecret
+#@ assert: ([.spec.data[].secretKey] | to_json) == (["DB_PASSWORD"] | to_json)
+#@ assert: .spec.target.name == "testrelease"
+secretsDefaultEngine: ExternalSecrets
+initContainers:
+  - name: liquibase
+    image:
+      repository: example/migrator
+      tag: example
+      pullPolicy: IfNotPresent
+    secrets:
+      - LIQUIBASE_COMMAND_PASSWORD: DB_PASSWORD

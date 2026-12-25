@@ -1,0 +1,12 @@
+#@ desc: a job without a hook annotation gets a plain ExternalSecret with no hook annotations
+#@ kind: ExternalSecret
+#@ name: plain-job-job-secrets
+#@ assert: (.metadata | has("annotations")) == false
+secretsDefaultEngine: ExternalSecrets
+job:
+  name: plain-job
+  image:
+    repository: example/job
+    tag: example
+  secrets:
+    - TOKEN

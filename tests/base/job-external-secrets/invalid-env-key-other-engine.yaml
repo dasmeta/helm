@@ -1,0 +1,10 @@
+#@ desc: a job ENV-to-key item with another engine fails the render instead of being dropped
+#@ expect-fail: job.secrets item DATABASE_USER
+secretsDefaultEngine: NoEngine
+job:
+  name: app-migrate
+  image:
+    repository: example/migrator
+    tag: example
+  secrets:
+    - DATABASE_USER: PG_USER

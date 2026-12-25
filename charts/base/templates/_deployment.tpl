@@ -47,7 +47,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/configs-secrets: {{ (printf "%s-%s-%s-%s" (include "base.configs" $ | sha256sum) ($.Values.secrets | toYaml | sha256sum) (include "base.extraContainersConfigs" $ | sha256sum) (include "base.extraContainersExternalSecrets" $ | sha256sum)) | sha256sum | quote }}
+        checksum/configs-secrets: {{ (printf "%s-%s-%s-%s" (include "base.configs" $ | sha256sum) ((list $.Values.secrets $.Values.optionalSecrets) | toYaml | sha256sum) (include "base.extraContainersConfigs" $ | sha256sum) (include "base.extraContainersExternalSecrets" $ | sha256sum)) | sha256sum | quote }}
       {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
       {{- end }}
@@ -93,13 +93,30 @@ spec:
           env:
             {{- include "base.renderEnvVariables" (dict "root" $ "extraEnv" ($initContainer.extraEnv | default dict)) | nindent 12 }}
           {{- range $secret := $initContainer.secrets }}
-          {{- if ne (kindOf $secret) "string" }}
+          {{- if and (kindIs "string" $secret) (eq $.Values.secretsDefaultEngine "ExternalSecrets") }}
+            - name: {{ $secret }}
+              valueFrom:
+                secretKeyRef:
+                  key: {{ $secret }}
+                  name: {{ $baseFullName }}
+          {{- else if kindIs "map" $secret }}
           {{- range $map_key,$map_value := $secret }}
-          - name: {{ $map_key }}
-            valueFrom:
-              secretKeyRef:
-                key: {{ $map_value.key }}
-                name: {{ $map_value.from }}
+          {{- if kindIs "string" $map_value }}
+          {{- if ne $.Values.secretsDefaultEngine "ExternalSecrets" }}
+          {{- fail (printf "initContainers[].secrets item %s: %q reads the release's ExternalSecret and needs secretsDefaultEngine \"ExternalSecrets\" (got %q); use {from, key} to read a named Secret" $map_key $map_value (toString $.Values.secretsDefaultEngine)) }}
+          {{- end }}
+            - name: {{ $map_key }}
+              valueFrom:
+                secretKeyRef:
+                  key: {{ $map_value }}
+                  name: {{ $baseFullName }}
+          {{- else }}
+            - name: {{ $map_key }}
+              valueFrom:
+                secretKeyRef:
+                  key: {{ $map_value.key }}
+                  name: {{ $map_value.from }}
+          {{- end }}
           {{- end }}
           {{- end }}
           {{- end }}
@@ -165,6 +182,16 @@ spec:
                   name: {{ include "base.fullname" $ }}
             {{- end }}
             {{- end }}
+            {{- if and (eq .Values.secretsDefaultEngine "ExternalSecrets") .Values.secretsEnvsBySecretKeyRef }}
+            {{- range $secret := .Values.optionalSecrets }}
+            - name: {{ $secret }}
+              valueFrom:
+                secretKeyRef:
+                  key: {{ $secret }}
+                  name: {{ include "base.fullname" $ }}
+                  optional: true
+            {{- end }}
+            {{- end }}
           {{- if .Values.service.enabled }}
           ports:
             - name: http
@@ -197,7 +224,7 @@ spec:
             - configMapRef:
                 name:  {{ .Values.externalConfigmap.name }}
             {{- end }}
-            {{- if and (eq .Values.secretsDefaultEngine "ExternalSecrets") .Values.secrets (not $.Values.secretsEnvsBySecretKeyRef) }}
+            {{- if and (eq .Values.secretsDefaultEngine "ExternalSecrets") (or .Values.secrets .Values.optionalSecrets) (not $.Values.secretsEnvsBySecretKeyRef) }}
             - secretRef:
                 name: {{ include "base.fullname" . }}
                 optional: true

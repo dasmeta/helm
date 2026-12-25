@@ -26,6 +26,11 @@ image:
 #       - AUTH_TOKEN:
 #           from: auth-token
 #           key: token
+#       # With secretsDefaultEngine "ExternalSecrets" an item can also read a key of the release's own
+#       # ExternalSecret-managed Secret (the one the main container uses), without naming any Secret:
+#       # - LIQUIBASE_COMMAND_PASSWORD: DB_PASSWORD # env LIQUIBASE_COMMAND_PASSWORD <- key DB_PASSWORD
+#       # - DB_PASSWORD                             # env DB_PASSWORD <- key DB_PASSWORD
+#       # Keys not listed in the top-level `secrets` are added to the ExternalSecret automatically.
 #     image:
 #       repository: nginx
 #       pullPolicy: IfNotPresent
@@ -87,6 +92,9 @@ rbac:
       name: ""
       namespace: ""
 
+# job.secrets items: {ENV: {from, key}} reads a named Secret. With secretsDefaultEngine "ExternalSecrets",
+# "KEY" or {ENV: "KEY"} reads KEY through a separate ExternalSecret "<job name>-job-secrets" (a hook one weight
+# before the Job when the Job is a helm hook), so pre-install/pre-upgrade migrations get their secrets.
 job:
   labels:
     - name: app.kubernetes.io/component
@@ -178,6 +186,7 @@ secrets: []
 secretsDefaultEngine: "ExternalSecrets"
 externalSecretsApiVersion: external-secrets.io/v1 # the stable "external-secrets.io/v1" is served by the external secret operator versions the dasmeta eks module installs, the older "external-secrets.io/v1beta1" and "external-secrets.io/v1alpha1" are deprecated. Set this back to "external-secrets.io/v1beta1" if the target cluster still runs an operator that does not serve v1
 secretsEnvsBySecretKeyRef: false # by default we point to secret using `envFrom.secretRef` option and pull all items under, by setting this option we force to use `env.*.valueFrom.secretKeyRef` construction to pull only env variable items(omit volume ones), setting this to true is useful for cases when we have volume secret items and don't want to have them in env variables(having file/volume items in env actually should not bring issues, but just pollute env space with unnecessary long items)
+optionalSecrets: [] # with secretsDefaultEngine "ExternalSecrets": keys that may be absent from the remote secret (e.g. only set during a rotation). The ExternalSecret then also extracts every property of the remote secret (dataFrom.extract), so a missing optional key does not fail the sync; keys in `secrets` stay required
 # secrets:
 #   - external-secret-1
 #   - external-secret-2

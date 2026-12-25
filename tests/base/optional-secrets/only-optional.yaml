@@ -1,0 +1,7 @@
+#@ desc: an ExternalSecret with only dataFrom is rendered when every key is optional, and the main container loads it
+#@ kind: ExternalSecret
+#@ assert: (.spec | has("data")) == false
+#@ assert: (.spec.dataFrom | length) == 1
+secretsDefaultEngine: ExternalSecrets
+optionalSecrets:
+  - PEPPER

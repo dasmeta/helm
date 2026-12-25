@@ -1,0 +1,16 @@
+#@ desc: with NoEngine, plain string items are ignored as before and {from, key} items still render
+#@ kind: Deployment
+#@ assert: (.spec.template.spec.initContainers[0].env | map(select(.name == "LEGACY_TOKEN")) | .[0].valueFrom.secretKeyRef.name) == "other-secret"
+#@ assert: (.spec.template.spec.initContainers[0].env | map(select(.name == "MIGRATION_TOKEN")) | length) == 0
+secretsDefaultEngine: NoEngine
+initContainers:
+  - name: liquibase
+    image:
+      repository: example/migrator
+      tag: example
+      pullPolicy: IfNotPresent
+    secrets:
+      - LEGACY_TOKEN:
+          from: other-secret
+          key: token
+      - MIGRATION_TOKEN
