@@ -786,6 +786,25 @@ extraContainer:
       NGINX_PORT: 8082
 ```
 
+#### Removing an env var with null
+A later values file can drop an `extraEnv` entry defined in an earlier one by setting the key to `null`. The variable is then not rendered at all, for the main container, init containers and extra containers. This also works for the chart's predefined variables (`HELM_CHART_*`, `HELM_RELEASE_NAME`, `POD_IP`).
+
+```yaml
+# values.yaml
+extraEnv:
+  API_KEY_PEPPER:
+    valueFrom:
+      secretKeyRef: {name: api-key-pepper, key: pepper, optional: true}
+
+# dev-values.yaml: read API_KEY_PEPPER from the release's ExternalSecret instead
+optionalSecrets:
+  - API_KEY_PEPPER
+extraEnv:
+  API_KEY_PEPPER: null
+```
+
+Before 0.9.1 a `null` key rendered as an env var with an empty value. That empty value took precedence over the same key loaded through `envFrom`, and in init containers it duplicated a `secrets` item of the same name. See [examples/base/with-extra-env-null-override.yaml](../../examples/base/with-extra-env-null-override.yaml). Run the regression cases with `./tests/run.sh base extra-env-null`.
+
 #### extraEnv with fieldRef/valueFrom on all container types
 ```yaml
 extraEnv:

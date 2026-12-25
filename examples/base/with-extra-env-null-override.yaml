@@ -1,0 +1,32 @@
+# helm template example ./charts/base/ -f ./examples/base/with-extra-env-null-override.yaml
+#
+# Shared values (e.g. values.yaml) that define env vars. A later values file (e.g.
+# dev-values.yaml) can drop any of them by setting the key to null:
+#
+#   extraEnv:
+#     API_KEY_PEPPER: null      # no longer rendered at all
+#   initContainers:
+#     extraEnv:
+#       LIQUIBASE_COMMAND_PASSWORD: null
+#
+# See tests/base/extra-env-null for the regression cases.
+
+extraEnv:
+  LOG_LEVEL: info
+  API_KEY_PEPPER:
+    valueFrom:
+      secretKeyRef:
+        name: api-key-pepper
+        key: pepper
+        optional: true
+
+initContainers:
+  image:
+    repository: example/migrator
+    tag: example
+  extraEnv:
+    LIQUIBASE_COMMAND_PASSWORD:
+      valueFrom:
+        secretKeyRef:
+          name: database-config
+          key: password

@@ -365,7 +365,7 @@ spread: # this option creates a default topologySpreadConstraints rule to spread
 
 # directly sets extra environment variables on pod main container, variable format is map in form {env-name}:{env-value}, the initContainers/extraContainers listing items also support this field
 # NOTE: there are predefined(set internally by default) POD_IP, HELM_CHART_NAME, HELM_CHART_VERSION, HELM_CHART_APP_VERSION and HELM_RELEASE_NAME env items, which are possible to override by passing extraEnv item for the item
-extraEnv: {}
+extraEnv: {} # KEY: value, or KEY: {valueFrom: ...}; KEY: null removes a var set by an earlier values file (or a predefined one)
 ## example with some possible ways to use extraEnv
 # extraEnv:
 #   MY_CUSTOM_ENV_KEY1: MY_CUSTOM_ENV_VALUE1
