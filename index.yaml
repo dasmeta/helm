@@ -3,6 +3,28 @@ entries:
   base:
   - apiVersion: v2
     appVersion: 0.4.0
+    created: "2026-12-25T13:34:47.344391634Z"
+    dependencies:
+    - alias: gatewayApi
+      condition: gatewayApi.enabled
+      name: gateway-api
+      repository: https://dasmeta.github.io/helm
+      version: 0.1.3
+    - alias: zeroTrustMesh
+      condition: zeroTrustMesh.enabled
+      name: zero-trust-mesh
+      repository: https://dasmeta.github.io/helm
+      version: 0.1.4
+    description: A Base Helm chart for Kubernetes
+    digest: 8111924c47a23b2285419eaf90cb6111d079f3fb83b7a3465705c50a09f5edb6
+    icon: https://media.licdn.com/dms/image/C4E0BAQEdK6tkXfbtXQ/company-logo_200_200/0/1674118[…]47483647&v=beta&t=66-Xh3XKEy8l4jC5BCzb-73JqBDxRZPWACNt9KRiL4M
+    name: base
+    type: application
+    urls:
+    - https://github.com/dasmeta/helm/releases/download/base-0.9.1/base-0.9.1.tgz
+    version: 0.9.1
+  - apiVersion: v2
+    appVersion: 0.4.0
     created: "2026-12-25T08:42:40.138768484Z"
     dependencies:
     - alias: gatewayApi
