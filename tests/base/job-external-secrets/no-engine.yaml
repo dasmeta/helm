@@ -1,0 +1,19 @@
+#@ desc: with NoEngine, job string items are ignored and no ExternalSecret is rendered
+#@ kind: Job
+#@ assert: (.spec.template.spec.containers[0].env | map(select(.name == "PG_PASSWORD")) | length) == 0
+#@ assert: (.spec.template.spec.containers[0].env | map(select(.name == "LEGACY")) | .[0].valueFrom.secretKeyRef.name) == "other-secret"
+secretsDefaultEngine: NoEngine
+job:
+  name: app-migrate
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "-5"
+  image:
+    repository: example/migrator
+    tag: example
+  command: ["migrate"]
+  secrets:
+    - PG_PASSWORD
+    - LEGACY:
+        from: other-secret
+        key: token

@@ -47,8 +47,9 @@ spec:
           value: {{ $value | quote }}
         {{- end }}
         {{- range $secret := .Values.job.secrets }}
-        {{- if ne (kindOf $secret) "string" }}
+        {{- if kindIs "map" $secret }}
         {{- range $map_key,$map_value := $secret }}
+        {{- if not (kindIs "string" $map_value) }}
         - name: {{ $map_key }}
           valueFrom:
             secretKeyRef:
@@ -56,6 +57,14 @@ spec:
               name: {{ $map_value.from }}
         {{- end }}
         {{- end }}
+        {{- end }}
+        {{- end }}
+        {{- range $ref := (fromYaml (include "base.jobSecretRefs" .)).data }}
+        - name: {{ $ref.env }}
+          valueFrom:
+            secretKeyRef:
+              key: {{ $ref.key }}
+              name: {{ include "base.jobName" $ }}-secrets
         {{- end }}
         {{- end }}
         {{- if .Values.job.envFrom }}

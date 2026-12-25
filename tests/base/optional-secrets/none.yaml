@@ -1,0 +1,6 @@
+#@ desc: without optionalSecrets the ExternalSecret has no dataFrom (unchanged output)
+#@ kind: ExternalSecret
+#@ assert: (.spec | has("dataFrom")) == false
+secretsDefaultEngine: ExternalSecrets
+secrets:
+  - DB_PASSWORD

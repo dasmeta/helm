@@ -1,0 +1,6 @@
+#@ desc: the main container loads the Secret with envFrom when only optional keys are set
+#@ kind: Deployment
+#@ assert: (.spec.template.spec.containers[0].envFrom | map(select(.secretRef.name == "testrelease")) | length) == 1
+secretsDefaultEngine: ExternalSecrets
+optionalSecrets:
+  - PEPPER

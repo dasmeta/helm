@@ -47,7 +47,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/configs-secrets: {{ (printf "%s-%s-%s-%s" (include "base.configs" $ | sha256sum) ($.Values.secrets | toYaml | sha256sum) (include "base.extraContainersConfigs" $ | sha256sum) (include "base.extraContainersExternalSecrets" $ | sha256sum)) | sha256sum | quote }}
+        checksum/configs-secrets: {{ (printf "%s-%s-%s-%s" (include "base.configs" $ | sha256sum) ((list $.Values.secrets $.Values.optionalSecrets) | toYaml | sha256sum) (include "base.extraContainersConfigs" $ | sha256sum) (include "base.extraContainersExternalSecrets" $ | sha256sum)) | sha256sum | quote }}
       {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
       {{- end }}
@@ -181,6 +181,16 @@ spec:
                   name: {{ include "base.fullname" $ }}
             {{- end }}
             {{- end }}
+            {{- if and (eq .Values.secretsDefaultEngine "ExternalSecrets") .Values.secretsEnvsBySecretKeyRef }}
+            {{- range $secret := .Values.optionalSecrets }}
+            - name: {{ $secret }}
+              valueFrom:
+                secretKeyRef:
+                  key: {{ $secret }}
+                  name: {{ include "base.fullname" $ }}
+                  optional: true
+            {{- end }}
+            {{- end }}
           {{- if .Values.service.enabled }}
           ports:
             - name: http
@@ -213,7 +223,7 @@ spec:
             - configMapRef:
                 name:  {{ .Values.externalConfigmap.name }}
             {{- end }}
-            {{- if and (eq .Values.secretsDefaultEngine "ExternalSecrets") .Values.secrets (not $.Values.secretsEnvsBySecretKeyRef) }}
+            {{- if and (eq .Values.secretsDefaultEngine "ExternalSecrets") (or .Values.secrets .Values.optionalSecrets) (not $.Values.secretsEnvsBySecretKeyRef) }}
             - secretRef:
                 name: {{ include "base.fullname" . }}
                 optional: true

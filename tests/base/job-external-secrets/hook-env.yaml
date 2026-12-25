@@ -1,0 +1,19 @@
+#@ desc: job string and ENV-to-key items read the job's own ExternalSecret Secret
+#@ kind: Job
+#@ assert: (.spec.template.spec.containers[0].env | map(select(.name == "PG_PASSWORD")) | .[0].valueFrom.secretKeyRef | sort_keys(..) | to_json) == ({"name": "app-migrate-secrets", "key": "PG_PASSWORD"} | sort_keys(..) | to_json)
+#@ assert: (.spec.template.spec.containers[0].env | map(select(.name == "DATABASE_USER")) | .[0].valueFrom.secretKeyRef | sort_keys(..) | to_json) == ({"name": "app-migrate-secrets", "key": "PG_USER"} | sort_keys(..) | to_json)
+secretsDefaultEngine: ExternalSecrets
+secrets:
+  - PG_PASSWORD
+job:
+  name: app-migrate
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "-5"
+  image:
+    repository: example/migrator
+    tag: example
+  command: ["migrate"]
+  secrets:
+    - PG_PASSWORD
+    - DATABASE_USER: PG_USER
