@@ -454,11 +454,13 @@ User-provided extraEnv can still override predefined items.
 {{- $root := .root -}}
 {{- $extraEnv := default dict .extraEnv -}}
 {{- $predefinedEnv := include "base.predefinedEnvVariables" $root | fromYaml -}}
+{{- /* An extraEnv key set to null removes that env var (also a predefined one), so a values file can drop a var defined in another values file. */ -}}
 {{- range $key, $value := $predefinedEnv }}
 {{- $renderValue := $value -}}
 {{- if hasKey $extraEnv $key }}
   {{- $renderValue = index $extraEnv $key -}}
 {{- end }}
+{{- if not (kindIs "invalid" $renderValue) }}
 - name: {{ $key | quote }}
   {{- if kindIs "map" $renderValue }}
   valueFrom: {{ toYaml (ternary $renderValue $renderValue.valueFrom (empty ($renderValue).valueFrom)) | nindent 4 }}
@@ -466,8 +468,9 @@ User-provided extraEnv can still override predefined items.
   value: {{ $renderValue | quote }}
   {{- end }}
 {{- end }}
+{{- end }}
 {{- range $key, $value := $extraEnv }}
-{{- if not (hasKey $predefinedEnv $key) }}
+{{- if and (not (hasKey $predefinedEnv $key)) (not (kindIs "invalid" $value)) }}
 - name: {{ $key | quote }}
   {{- if kindIs "map" $value }}
   valueFrom: {{ toYaml (ternary $value $value.valueFrom (empty ($value).valueFrom)) | nindent 4 }}

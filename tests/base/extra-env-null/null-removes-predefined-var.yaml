@@ -1,0 +1,6 @@
+#@ desc: setting a predefined env var to null removes it, other predefined vars stay
+#@ kind: Deployment
+#@ assert: (.spec.template.spec.containers[0].env | map(select(.name == "HELM_CHART_VERSION")) | length) == 0
+#@ assert: (.spec.template.spec.containers[0].env | map(select(.name == "HELM_RELEASE_NAME")) | .[0].value) == "testrelease"
+extraEnv:
+  HELM_CHART_VERSION: null

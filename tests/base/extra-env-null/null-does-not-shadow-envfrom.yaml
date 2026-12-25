@@ -1,0 +1,10 @@
+#@ desc: a nulled key is not rendered as an empty value, so the same key from the release Secret (envFrom) is used
+#@ values-file: examples/base/with-extra-env-null-override.yaml
+#@ kind: Deployment
+#@ assert: (.spec.template.spec.containers[0].env | map(select(.name == "API_KEY_PEPPER")) | length) == 0
+#@ assert: (.spec.template.spec.containers[0].envFrom | map(select(.secretRef.name == "testrelease")) | length) == 1
+secretsDefaultEngine: ExternalSecrets
+optionalSecrets:
+  - API_KEY_PEPPER
+extraEnv:
+  API_KEY_PEPPER: null

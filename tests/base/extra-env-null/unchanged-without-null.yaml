@@ -1,0 +1,7 @@
+#@ desc: without null overrides the shared values render as before (value and valueFrom)
+#@ values-file: examples/base/with-extra-env-null-override.yaml
+#@ kind: Deployment
+#@ assert: (.spec.template.spec.containers[0].env | map(select(.name == "API_KEY_PEPPER")) | .[0].valueFrom.secretKeyRef | sort_keys(..) | to_json) == ({"name": "api-key-pepper", "key": "pepper", "optional": true} | sort_keys(..) | to_json)
+#@ assert: (.spec.template.spec.initContainers[0].env | map(select(.name == "LIQUIBASE_COMMAND_PASSWORD")) | .[0].valueFrom.secretKeyRef.name) == "database-config"
+#@ assert: (.spec.template.spec.containers[0].env | map(select(.name == "HELM_CHART_VERSION")) | length) == 1
+replicaCount: 1

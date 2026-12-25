@@ -1,0 +1,13 @@
+#@ desc: an init-container extraEnv key set to null is not rendered, so it can't shadow or duplicate a secrets item
+#@ values-file: examples/base/with-extra-env-null-override.yaml
+#@ kind: Deployment
+#@ assert: (.spec.template.spec.initContainers[0].env | map(select(.name == "LIQUIBASE_COMMAND_PASSWORD")) | length) == 1
+#@ assert: (.spec.template.spec.initContainers[0].env | map(select(.name == "LIQUIBASE_COMMAND_PASSWORD")) | .[0].valueFrom.secretKeyRef.name) == "testrelease"
+secretsDefaultEngine: ExternalSecrets
+secrets:
+  - DB_PASSWORD
+initContainers:
+  extraEnv:
+    LIQUIBASE_COMMAND_PASSWORD: null
+  secrets:
+    - LIQUIBASE_COMMAND_PASSWORD: DB_PASSWORD

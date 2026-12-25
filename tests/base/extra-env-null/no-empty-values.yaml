@@ -1,0 +1,9 @@
+#@ desc: nulled keys never render as an env var with an empty value (main and init)
+#@ values-file: examples/base/with-extra-env-null-override.yaml
+#@ kind: Deployment
+#@ assert: ([.spec.template.spec.containers[0].env[], .spec.template.spec.initContainers[0].env[]] | map(select(has("value") and .value == null)) | length) == 0
+extraEnv:
+  API_KEY_PEPPER: null
+initContainers:
+  extraEnv:
+    LIQUIBASE_COMMAND_PASSWORD: null
