@@ -1,0 +1,13 @@
+#@ desc: the job ExternalSecret follows externalSecretsRefreshInterval, like the main one
+#@ kind: ExternalSecret
+#@ name: app-migrate-job-secrets
+#@ assert: .spec.refreshInterval == "1h"
+secretsDefaultEngine: ExternalSecrets
+externalSecretsRefreshInterval: 1h
+job:
+  name: app-migrate
+  image:
+    repository: example/migrator
+    tag: example
+  secrets:
+    - PG_USER

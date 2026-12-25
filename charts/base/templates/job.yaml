@@ -49,6 +49,9 @@ spec:
         {{- range $secret := .Values.job.secrets }}
         {{- if kindIs "map" $secret }}
         {{- range $map_key,$map_value := $secret }}
+        {{- if and (kindIs "string" $map_value) (ne $.Values.secretsDefaultEngine "ExternalSecrets") }}
+        {{- fail (printf "job.secrets item %s: %q reads through the Job's ExternalSecret and needs secretsDefaultEngine \"ExternalSecrets\" (got %q); use {from, key} to read a named Secret" $map_key $map_value (toString $.Values.secretsDefaultEngine)) }}
+        {{- end }}
         {{- if not (kindIs "string" $map_value) }}
         - name: {{ $map_key }}
           valueFrom:
@@ -64,7 +67,7 @@ spec:
           valueFrom:
             secretKeyRef:
               key: {{ $ref.key }}
-              name: {{ include "base.jobName" $ }}-secrets
+              name: {{ include "base.jobName" $ }}-job-secrets
         {{- end }}
         {{- end }}
         {{- if .Values.job.envFrom }}

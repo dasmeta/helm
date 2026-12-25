@@ -1,7 +1,7 @@
 #@ desc: the job {from, key} form still reads the named Secret, not the job ExternalSecret Secret
 #@ kind: Job
 #@ assert: (.spec.template.spec.containers[0].env | map(select(.name == "LEGACY")) | .[0].valueFrom.secretKeyRef | sort_keys(..) | to_json) == ({"name": "other-secret", "key": "token"} | sort_keys(..) | to_json)
-#@ assert: (.spec.template.spec.containers[0].env | map(select(.valueFrom.secretKeyRef.name == "app-migrate-secrets")) | length) == 0
+#@ assert: (.spec.template.spec.containers[0].env | map(select(.valueFrom.secretKeyRef.name == "app-migrate-job-secrets")) | length) == 0
 secretsDefaultEngine: ExternalSecrets
 job:
   name: app-migrate

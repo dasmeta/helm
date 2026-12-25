@@ -34,7 +34,7 @@ helm upgrade --install my-app . # allows to run current directory helm chart
 | `initContainers[].image.digest` | Optional digest for one init container. When non-empty, that init container is `repository@digest` and this takes precedence over its `image.tag`. An empty or omitted digest keeps `repository:tag` | unset |
 | `initContainers[].securityContext` | Optional Kubernetes container security context, rendered as supplied for each init container. Also supported in single-object format. Omitted, empty or null values omit the field; the main container's context is not copied | unset |
 | `initContainers[].secrets` | Env vars for one init container. `{ENV: {from, key}}` reads a named Kubernetes Secret. With `secretsDefaultEngine: ExternalSecrets`, `ENV: KEY` or `KEY` reads KEY from the release's own ExternalSecret-managed Secret (the one the main container uses); keys not in top-level `secrets` are added to the ExternalSecret | unset |
-| `job.secrets` | Env vars for the Job. `{ENV: {from, key}}` reads a named Kubernetes Secret. With `secretsDefaultEngine: ExternalSecrets`, `ENV: KEY` or `KEY` reads KEY through a separate ExternalSecret `<job name>-secrets` (a hook one weight before the Job when the Job is a hook) | unset |
+| `job.secrets` | Env vars for the Job. `{ENV: {from, key}}` reads a named Kubernetes Secret. With `secretsDefaultEngine: ExternalSecrets`, `ENV: KEY` or `KEY` reads KEY through a separate ExternalSecret `<job name>-job-secrets` (a hook one weight before the Job when the Job is a hook) | unset |
 | `optionalSecrets` | With `secretsDefaultEngine: ExternalSecrets`, keys that may be absent from the remote secret. Adds `dataFrom.extract` so a missing key does not fail the sync; `secrets` keys stay required | `[]` |
 | `containerPort` | Main container port | set per app |
 | `service.enabled` | Create Service | `true` |
@@ -139,6 +139,16 @@ This release also fixes the indentation of init container `secrets` items, which
 
 See [examples/base/with-init-container-external-secrets.yaml](../../examples/base/with-init-container-external-secrets.yaml). Run the regression cases with `./tests/run.sh base init-external-secrets`.
 
+## Behaviour changes in 0.9.0 for existing consumers
+
+`secretsDefaultEngine` defaults to `ExternalSecrets`. Before 0.9.0, plain string items under `initContainers[].secrets` and `job.secrets` were ignored; now they are read through ExternalSecrets:
+
+- `initContainers[].secrets: [KEY]` adds an env var to the init container **and a required key to the release's main `ExternalSecret`**. If KEY is missing from the remote secret, the whole sync fails, which also affects the Secret the running app uses.
+- `job.secrets: [KEY]` adds an env var to the Job and creates a new `ExternalSecret` `<job name>-job-secrets`.
+- With another engine, `ENV: KEY` items under these two settings now fail the render instead of being skipped.
+
+**Before upgrading**, search your values for plain-string items under `initContainers[].secrets` and `job.secrets`. Either remove them, or make sure every such key exists in the release's remote secret.
+
 ## Jobs reading secrets through ExternalSecrets
 
 A migration `job` usually runs as a `pre-install`/`pre-upgrade` hook. Helm runs hooks **before** it creates the release's regular resources, so the main `ExternalSecret` and its Secret don't exist yet when the Job starts. With `secretsDefaultEngine: ExternalSecrets`, `job.secrets` accepts the same `ENV: KEY` / `KEY` items as init containers, and the chart renders a separate `ExternalSecret` for the Job:
@@ -161,10 +171,10 @@ job:
     - DATABASE_USER: PG_USER   # env DATABASE_USER <- key PG_USER
 ```
 
-- The Job's `ExternalSecret` is named `<job name>-secrets`, targets a Secret of the same name, and reads the same remote key as the main `ExternalSecret`.
+- The Job's `ExternalSecret` is named `<job name>-job-secrets` (an unusual suffix, so it doesn't clash with an existing `<release>-secrets` Secret), targets a Secret of the same name, follows `externalSecretsRefreshInterval` (default `1m`), and reads the same remote key as the main `ExternalSecret`.
 - If the Job has a `helm.sh/hook` annotation, the `ExternalSecret` gets the same hook, weight one lower than the Job's (`-6` above), and `before-hook-creation` deletion. Helm creates it first. The Job's pod waits until the Secret is synced.
 - Because it is separate, recreating it on every upgrade never touches the main Secret the Deployment uses.
-- Job keys are not added to the main `ExternalSecret`. The `{ENV: {from, key}}` form is unchanged; with another engine, string items are ignored.
+- Job keys are not added to the main `ExternalSecret`. The `{ENV: {from, key}}` form is unchanged. With another engine a plain `KEY` item is ignored, and an `ENV: KEY` item fails the render with a clear message (it would otherwise be dropped silently).
 
 See [examples/base/with-job-external-secrets.yaml](../../examples/base/with-job-external-secrets.yaml). Run the regression cases with `./tests/run.sh base job-external-secrets`.
 
@@ -183,7 +193,7 @@ optionalSecrets:
 
 The chart then also adds `dataFrom: [{extract: {key: <remote key>}}]`, which copies every property of the remote secret into the Secret. A missing optional key is simply absent, and keys in `secrets` stay required. The main container reads the Secret through `envFrom`, as before. With `secretsEnvsBySecretKeyRef: true`, each optional key renders as a `secretKeyRef` with `optional: true`.
 
-Note that `dataFrom.extract` copies **all** properties of the remote secret, including ones not listed in either setting.
+> **Warning:** `dataFrom.extract` copies **every** property of the remote secret into the Secret, including ones listed in neither setting. With the default `envFrom` they all become environment variables of the main container. Keep the remote secret limited to what this release should see: give the release its own remote key (the default `<product>/<env>/<full name>` already is one) and don't store unrelated values there.
 
 Run the regression cases with `./tests/run.sh base optional-secrets`.
 

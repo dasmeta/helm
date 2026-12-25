@@ -102,13 +102,14 @@ spec:
           {{- else if kindIs "map" $secret }}
           {{- range $map_key,$map_value := $secret }}
           {{- if kindIs "string" $map_value }}
-          {{- if eq $.Values.secretsDefaultEngine "ExternalSecrets" }}
+          {{- if ne $.Values.secretsDefaultEngine "ExternalSecrets" }}
+          {{- fail (printf "initContainers[].secrets item %s: %q reads the release's ExternalSecret and needs secretsDefaultEngine \"ExternalSecrets\" (got %q); use {from, key} to read a named Secret" $map_key $map_value (toString $.Values.secretsDefaultEngine)) }}
+          {{- end }}
             - name: {{ $map_key }}
               valueFrom:
                 secretKeyRef:
                   key: {{ $map_value }}
                   name: {{ $baseFullName }}
-          {{- end }}
           {{- else }}
             - name: {{ $map_key }}
               valueFrom:

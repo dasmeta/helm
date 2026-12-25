@@ -93,7 +93,7 @@ rbac:
       namespace: ""
 
 # job.secrets items: {ENV: {from, key}} reads a named Secret. With secretsDefaultEngine "ExternalSecrets",
-# "KEY" or {ENV: "KEY"} reads KEY through a separate ExternalSecret "<job name>-secrets" (a hook one weight
+# "KEY" or {ENV: "KEY"} reads KEY through a separate ExternalSecret "<job name>-job-secrets" (a hook one weight
 # before the Job when the Job is a helm hook), so pre-install/pre-upgrade migrations get their secrets.
 job:
   labels:

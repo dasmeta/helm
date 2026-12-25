@@ -265,7 +265,7 @@ Returns the Job name (job.name, or the release full name).
 {{/*
 Returns the Job's secret references as a list of {env, key} dicts. Only used with secretsDefaultEngine
 ExternalSecrets: a `job.secrets` item that is a string ("KEY") or a map with a string value
-({ENV_NAME: "KEY"}) reads KEY from the Job's own ExternalSecret-managed Secret "<job name>-secrets",
+({ENV_NAME: "KEY"}) reads KEY from the Job's own ExternalSecret-managed Secret "<job name>-job-secrets",
 synced from the same remote key as the main ExternalSecret.
 */}}
 {{- define "base.jobSecretRefs" -}}

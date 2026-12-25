@@ -1,0 +1,12 @@
+#@ desc: the job ExternalSecret refreshes every 1m by default
+#@ kind: ExternalSecret
+#@ name: app-migrate-job-secrets
+#@ assert: .spec.refreshInterval == "1m"
+secretsDefaultEngine: ExternalSecrets
+job:
+  name: app-migrate
+  image:
+    repository: example/migrator
+    tag: example
+  secrets:
+    - PG_USER
