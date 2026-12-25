@@ -1,0 +1,14 @@
+#@ desc: legacy single-object initContainers format supports the same items
+#@ kind: Deployment
+#@ assert: (.spec.template.spec.initContainers[0].env | map(select(.name == "LIQUIBASE_COMMAND_URL")) | .[0].valueFrom.secretKeyRef | sort_keys(..) | to_json) == ({"name": "testrelease", "key": "DB_URL"} | sort_keys(..) | to_json)
+secretsDefaultEngine: ExternalSecrets
+secrets:
+  - DB_URL
+initContainers:
+  name: liquibase
+  image:
+    repository: example/migrator
+    tag: example
+    pullPolicy: IfNotPresent
+  secrets:
+    - LIQUIBASE_COMMAND_URL: DB_URL

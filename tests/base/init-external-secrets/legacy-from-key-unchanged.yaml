@@ -1,0 +1,18 @@
+#@ desc: the {from, key} item form still points at the named Kubernetes Secret and is not added to the ExternalSecret
+#@ kind: Deployment
+#@ assert: (.spec.template.spec.initContainers[0].env | map(select(.name == "LEGACY_TOKEN")) | .[0].valueFrom.secretKeyRef | sort_keys(..) | to_json) == ({"name": "other-secret", "key": "token"} | sort_keys(..) | to_json)
+#@ assert: (.spec.template.spec.initContainers[0].env | map(select(.name == "LIQUIBASE_COMMAND_PASSWORD")) | .[0].valueFrom.secretKeyRef.name) == "testrelease"
+secretsDefaultEngine: ExternalSecrets
+secrets:
+  - DB_PASSWORD
+initContainers:
+  - name: liquibase
+    image:
+      repository: example/migrator
+      tag: example
+      pullPolicy: IfNotPresent
+    secrets:
+      - LEGACY_TOKEN:
+          from: other-secret
+          key: token
+      - LIQUIBASE_COMMAND_PASSWORD: DB_PASSWORD

@@ -33,6 +33,7 @@ helm upgrade --install my-app . # allows to run current directory helm chart
 | `image.digest` | Optional image digest. When non-empty, the main container is `repository@digest` and this takes precedence over `image.tag` | `""` |
 | `initContainers[].image.digest` | Optional digest for one init container. When non-empty, that init container is `repository@digest` and this takes precedence over its `image.tag`. An empty or omitted digest keeps `repository:tag` | unset |
 | `initContainers[].securityContext` | Optional Kubernetes container security context, rendered as supplied for each init container. Also supported in single-object format. Omitted, empty or null values omit the field; the main container's context is not copied | unset |
+| `initContainers[].secrets` | Env vars for one init container. `{ENV: {from, key}}` reads a named Kubernetes Secret. With `secretsDefaultEngine: ExternalSecrets`, `ENV: KEY` or `KEY` reads KEY from the release's own ExternalSecret-managed Secret (the one the main container uses); keys not in top-level `secrets` are added to the ExternalSecret | unset |
 | `containerPort` | Main container port | set per app |
 | `service.enabled` | Create Service | `true` |
 | `service.type` | Service type | `ClusterIP` |
@@ -103,6 +104,38 @@ initContainers:
 Omit `securityContext`, or set it to `{}` or `null`, to preserve the existing output without a container-level context. The chart does not copy the main container's `securityContext` to init containers. Pod-level settings remain controlled by `podSecurityContext`; Kubernetes applies overlapping settings according to its [security context rules](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-security-context-for-a-container).
 
 See [examples/base/with-init-container-security-context.yaml](../../examples/base/with-init-container-security-context.yaml). Run the regression cases with `./tests/run.sh base init-security-context`.
+
+## Init containers reading the release's ExternalSecret
+
+With `secretsDefaultEngine: ExternalSecrets`, init containers can read values from the same Secret the main container uses (the one the chart's `ExternalSecret` creates), without naming any Kubernetes Secret. Add items to `initContainers[].secrets`:
+
+```yaml
+secretsDefaultEngine: ExternalSecrets
+secrets:
+  - DB_URL
+  - DB_USERNAME
+  - DB_PASSWORD
+initContainers:
+  - name: liquibase
+    image:
+      repository: example/migrator
+      tag: example
+    secrets:
+      - LIQUIBASE_COMMAND_URL: DB_URL           # env LIQUIBASE_COMMAND_URL <- key DB_URL
+      - LIQUIBASE_COMMAND_USERNAME: DB_USERNAME
+      - LIQUIBASE_COMMAND_PASSWORD: DB_PASSWORD
+      - MIGRATION_TOKEN                          # env and key have the same name
+```
+
+- `ENV: KEY` sets env `ENV` from key `KEY`; a plain `KEY` uses the same name for both.
+- A key referenced only by init containers (like `MIGRATION_TOKEN` above) is added to the `ExternalSecret` once, so it is synced from the same remote secret.
+- The `{ENV: {from, key}}` form keeps reading the named Kubernetes Secret and is not added to the `ExternalSecret`. Both forms can be mixed.
+- With any other `secretsDefaultEngine`, string items are ignored as before.
+- Works with both the list format and the legacy single-object `initContainers` format.
+
+This release also fixes the indentation of init container `secrets` items, which made the `{from, key}` form fail to render (`did not find expected key`).
+
+See [examples/base/with-init-container-external-secrets.yaml](../../examples/base/with-init-container-external-secrets.yaml). Run the regression cases with `./tests/run.sh base init-external-secrets`.
 
 ## Upgrading to 0.4.0
 

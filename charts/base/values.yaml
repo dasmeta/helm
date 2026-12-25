@@ -26,6 +26,11 @@ image:
 #       - AUTH_TOKEN:
 #           from: auth-token
 #           key: token
+#       # With secretsDefaultEngine "ExternalSecrets" an item can also read a key of the release's own
+#       # ExternalSecret-managed Secret (the one the main container uses), without naming any Secret:
+#       # - LIQUIBASE_COMMAND_PASSWORD: DB_PASSWORD # env LIQUIBASE_COMMAND_PASSWORD <- key DB_PASSWORD
+#       # - DB_PASSWORD                             # env DB_PASSWORD <- key DB_PASSWORD
+#       # Keys not listed in the top-level `secrets` are added to the ExternalSecret automatically.
 #     image:
 #       repository: nginx
 #       pullPolicy: IfNotPresent

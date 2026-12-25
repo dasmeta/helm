@@ -93,13 +93,29 @@ spec:
           env:
             {{- include "base.renderEnvVariables" (dict "root" $ "extraEnv" ($initContainer.extraEnv | default dict)) | nindent 12 }}
           {{- range $secret := $initContainer.secrets }}
-          {{- if ne (kindOf $secret) "string" }}
+          {{- if and (kindIs "string" $secret) (eq $.Values.secretsDefaultEngine "ExternalSecrets") }}
+            - name: {{ $secret }}
+              valueFrom:
+                secretKeyRef:
+                  key: {{ $secret }}
+                  name: {{ $baseFullName }}
+          {{- else if kindIs "map" $secret }}
           {{- range $map_key,$map_value := $secret }}
-          - name: {{ $map_key }}
-            valueFrom:
-              secretKeyRef:
-                key: {{ $map_value.key }}
-                name: {{ $map_value.from }}
+          {{- if kindIs "string" $map_value }}
+          {{- if eq $.Values.secretsDefaultEngine "ExternalSecrets" }}
+            - name: {{ $map_key }}
+              valueFrom:
+                secretKeyRef:
+                  key: {{ $map_value }}
+                  name: {{ $baseFullName }}
+          {{- end }}
+          {{- else }}
+            - name: {{ $map_key }}
+              valueFrom:
+                secretKeyRef:
+                  key: {{ $map_value.key }}
+                  name: {{ $map_value.from }}
+          {{- end }}
           {{- end }}
           {{- end }}
           {{- end }}

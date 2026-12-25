@@ -210,6 +210,52 @@ Returns external secret data configs
 {{- end -}}
 
 {{/*
+Returns the init containers' secret references as a list of {env, key} dicts. Only used with
+secretsDefaultEngine ExternalSecrets: an init container `secrets` item that is a string ("KEY") or a
+map with a string value ({ENV_NAME: "KEY"}) reads KEY from the release's own ExternalSecret-managed
+Secret, the same Secret the main container uses. Items in the {ENV_NAME: {from, key}} form are not
+included here; they keep pointing at the named Kubernetes Secret.
+*/}}
+{{- define "base.initContainersSecretRefs" -}}
+{{- $refs := list -}}
+{{- if eq .Values.secretsDefaultEngine "ExternalSecrets" -}}
+{{- range $initContainer := (ternary .Values.initContainers (list .Values.initContainers) (kindIs "slice" .Values.initContainers)) -}}
+  {{- range $secret := (($initContainer | default dict).secrets | default list) -}}
+    {{- if kindIs "string" $secret -}}
+      {{- $refs = append $refs (dict "env" $secret "key" $secret) -}}
+    {{- else if kindIs "map" $secret -}}
+      {{- range $envName, $value := $secret -}}
+        {{- if kindIs "string" $value -}}
+          {{- $refs = append $refs (dict "env" $envName "key" $value) -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- end -}}
+{{- (dict "data" $refs) | toYaml -}}
+{{- end -}}
+
+{{/*
+Returns external secret data configs for keys referenced only by init containers (keys already
+listed in the main container `secrets` are not repeated).
+*/}}
+{{- define "base.initContainersExternalSecrets" -}}
+{{- $existing := list -}}
+{{- range $item := (fromYaml (include "base.externalSecrets" .)).data -}}
+  {{- $existing = append $existing $item.secretKey -}}
+{{- end -}}
+{{- $externalSecrets := list -}}
+{{- range $ref := (fromYaml (include "base.initContainersSecretRefs" .)).data -}}
+  {{- if not (has $ref.key $existing) -}}
+    {{- $externalSecrets = append $externalSecrets (dict "secretKey" $ref.key "property" $ref.key) -}}
+    {{- $existing = append $existing $ref.key -}}
+  {{- end -}}
+{{- end -}}
+{{- (dict "data" $externalSecrets) | toYaml -}}
+{{- end -}}
+
+{{/*
 Returns secret volume configs object/dict as yaml
 */}}
 {{- define "base.secretVolumes" -}}
